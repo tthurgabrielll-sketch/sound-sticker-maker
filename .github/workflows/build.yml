@@ -43,7 +43,7 @@ jobs:
           bt="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           "$ANDROID_HOME/build-tools/$bt/aapt2" dump badging dist/Radio-0.2.0.apk > /tmp/radio-badging.txt
           grep "targetSdkVersion:'35'" /tmp/radio-badging.txt
-          grep "sdkVersion:'25'" /tmp/radio-badging.txt
+          grep "minSdkVersion:'25'" /tmp/radio-badging.txt
           "$ANDROID_HOME/build-tools/$bt/aapt2" dump badging dist/Internet-0.2.0.apk > /tmp/internet-badging.txt
           grep "targetSdkVersion:'35'" /tmp/internet-badging.txt
           # HEAD requests inspect responding server headers only; no stream content is downloaded.
