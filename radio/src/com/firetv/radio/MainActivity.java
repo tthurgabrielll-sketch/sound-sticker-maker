@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
         if(tv)play.requestFocus();
     }
     private void renderCategories(){
-        categories.removeAllViews();
+        boolean hadFocus=categoryScroll.hasFocus();categories.removeAllViews();
         for(String x:classes){
             boolean selected=x.equals(category);
             TextView b=button(x,13,selected?MINT:CHIP,selected?0xff142a25:LIGHT,()->{category=x;query="";renderCategories();filter(false);});
@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
         for(int i=0;i<categories.getChildCount();i+=2){
             View child=categories.getChildAt(i);
             if(child instanceof TextView && ((TextView)child).getText().toString().equals(category)){
-                if(tv&&categoryScroll.hasFocus())child.requestFocus();
+                if(tv&&hadFocus)child.requestFocus();
                 else if(!tv)categoryScroll.post(()->categoryScroll.smoothScrollTo(child.getLeft(),0));
                 break;
             }

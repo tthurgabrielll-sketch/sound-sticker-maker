@@ -115,7 +115,7 @@ public class RadioService extends Service {
         int state=playing?PlaybackState.STATE_PLAYING:(connecting?PlaybackState.STATE_BUFFERING:PlaybackState.STATE_PAUSED);
         session.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_STOP)
                 .setState(state,PlaybackState.PLAYBACK_POSITION_UNKNOWN,playing?1f:0f).build());
-        session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,name).build());
+        session.setMetadata(new android.media.MediaMetadata.Builder().putString(android.media.MediaMetadata.METADATA_KEY_TITLE,name).build());
         getSystemService(NotificationManager.class).notify(10,notification());
     }
     @Override public void onDestroy(){want=false;release();session.release();stopForeground(true);active=false;status="Pausado";super.onDestroy();}

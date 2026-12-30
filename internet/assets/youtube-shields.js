@@ -23,7 +23,7 @@
     try{
       let value=window[key];const desc=Object.getOwnPropertyDescriptor(window,key);
       if(desc&&!desc.configurable){stripAds(value);return;}
-      Object.defineProperty(window,key,{configurable:true,enumerable:true,get(){return stripAds(value)},set(v){value=stripAds(v)}});
+      Object.defineProperty(window,key,{configurable:true,enumerable:true,get(){return value},set(v){value=stripAds(v)}});
     }catch(_){}
   }
   guardGlobal('ytInitialPlayerResponse');
@@ -69,7 +69,7 @@
     for(const p of players){
       const v=p.querySelector('video');if(!v)continue;
       if(!guarded.has(v))guarded.set(v,{muted:v.muted,paused:v.paused});
-      v.muted=true;if(!v.paused)v.pause();
+      if(!v.muted)v.muted=true;if(!v.paused)v.pause();
       if(!p.querySelector('.firetv-ad-guard')){
         const note=document.createElement('button');note.type='button';note.className='firetv-ad-guard';
         note.textContent='Publicidade interrompida · recarregar';
@@ -88,7 +88,8 @@
   }
   function start(){
     style();
-    if(document.documentElement)new MutationObserver(guardPlayback).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+    let pending=false;const schedule=()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;guardPlayback();});};
+    if(document.documentElement)new MutationObserver(schedule).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
     document.addEventListener('play',guardPlayback,true);
     document.addEventListener('volumechange',guardPlayback,true);
     guardPlayback();
