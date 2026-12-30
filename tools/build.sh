@@ -19,7 +19,7 @@ for app in radio internet; do
   "$TOOLS/aapt2" compile --dir "$app/res" -o "$w/resources.zip"
   "$TOOLS/aapt2" link -I "$JAR" --manifest "$app/AndroidManifest.xml" --java "$w/gen" --min-sdk-version 25 --target-sdk-version 32 -o "$w/base.apk" "$w/resources.zip"
   find common/src "$app/src" "$w/gen" -name '*.java' > "$w/sources.txt"
-  javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$JAR" -d "$w/classes" @"$w/sources.txt"
+  javac -encoding UTF-8 -source 8 -target 8 -classpath "$JAR" -d "$w/classes" @"$w/sources.txt"
   find "$w/classes" -name '*.class' -print > "$w/classes.txt"
   "$TOOLS/d8" --min-api 25 --lib "$JAR" --output "$w/dex" @"$w/classes.txt"
   cp "$w/base.apk" "$w/unsigned.apk"
