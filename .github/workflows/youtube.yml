@@ -39,10 +39,14 @@ jobs:
           else
             echo "SDK manager não está no runner; Gradle usará os componentes disponíveis."
           fi
+      - name: Remove unverified wrapper JARs; use trusted Gradle distribution
+        run: find upstream -name gradle-wrapper.jar -type f -delete
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '7.5'
       - name: Assemble upstream stable variant
         working-directory: upstream
-        run: chmod +x gradlew && ./gradlew --no-daemon assembleStstableRelease
+        run: gradle --no-daemon assembleStstableRelease
       - name: Prepare optional signing key
         env:
           KEY_B64: ${{ secrets.FIRETV_KEYSTORE_BASE64 }}

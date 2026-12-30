@@ -19,7 +19,7 @@ for f in ("main","ststable"):
 m=root/"smarttubetv/src/main/AndroidManifest.xml"
 s=m.read_text()
 assert "@mipmap/app_banner" in s, "Unexpected banner reference"
-m.write_text(s.replace("@mipmap/app_banner","@drawable/firetv_custom_banner"))
+m.write_text(s.replace("@mipmap/app_banner","@drawable/firetv_custom_banner").replace("@mipmap/app_icon_alt","@drawable/firetv_custom_banner").replace("@mipmap/app_icon","@drawable/firetv_custom_banner"))
 p=root/"smarttubetv/src/main/res/drawable-nodpi/firetv_custom_banner.png"
 p.parent.mkdir(parents=True,exist_ok=True)
 shutil.copyfile(HERE/"banner.png",p)
