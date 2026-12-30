@@ -11,6 +11,7 @@ final class Catalog {
  static final String[] CATS={"Evangélicas","Músicas","Esportes","Notícias","Regionais"};
  static final String[] PRIORITY={"melodia","93 fm","novo tempo","trans mundial","gospel","aleluia","feliz fm","radio globo","jovem pan","mix fm","antena 1","alpha fm","transamerica","metropolitana","98 fm","bh fm","itatiaia","bandeirantes","gaucha","grenal","tupi","cnn","cbn","bandnews","tmc"};
  static Station portal(String url,String logo,String source){return new Station("portal-corinto","Portal FM","Corinto • MG • 100,5 FM","Regionais",url,PORTAL_HOME,logo,source);}
+ static String frequency(String id){switch(id){case "seed-itatiaia":return "95,7";case "seed-alpha":return "101,7";case "seed-nativa":return "95,3";case "seed-bhfm":return "102,1";case "seed-jovempan":return "99,1";case "seed-bandnews":return "89,5";case "seed-antena1":return "94,7";case "seed-bandfm":return "96,1";case "seed-cbn":return "90,5";case "seed-liberdade":return "101,1";case "seed-mixfm":return "107,1";case "seed-107":return "107,5";case "seed-melodia":return "97,5";case "seed-93":return "93,3";case "seed-gospel":return "90,1";case "seed-aleluia":return "99,5";case "seed-sara":return "99,7";case "seed-melodiagospel":return "96,7";default:return "";}}
  static Station defaultPortal(){return portal(PORTAL_STREAM,"",BACKUP);}
  static Station seed(String id,String name,String city,String cat,String url){return new Station(id,name,city,cat,url,"","",BACKUP);}
  static String stw(String mount){return "https://playerservices.streamtheworld.com/api/livestream-redirect/"+mount+".aac";}
@@ -20,7 +21,7 @@ final class Catalog {
    seed("seed-alpha","Alpha FM","São Paulo • SP","Músicas",stw("RADIO_ALPHAFM_ADP")),
    seed("seed-nativa","Nativa FM","São Paulo • SP","Músicas",stw("NATIVA_SPAAC")),
    seed("seed-bhfm","BH FM","Belo Horizonte • MG","Músicas",stw("BHFMAAC")),
-   seed("seed-jovempan","Jovem Pan","São Paulo • SP","Músicas","https://8062.brasilstream.com.br/stream"),
+   seed("seed-jovempan","Jovem Pan","Belo Horizonte • MG","Músicas","https://8062.brasilstream.com.br/stream"),
    seed("seed-bandnews","BandNews","Belo Horizonte • MG","Notícias",stw("BANDNEWSFM_BHAAC")),
    seed("seed-antena1","Antena 1","São Paulo • SP","Músicas","https://antenaone.crossradio.com.br/stream/1"),
    seed("seed-bandfm","Band FM","São Paulo • SP","Músicas",stw("BANDFM_SPAAC")),
@@ -56,11 +57,11 @@ final class Catalog {
   }
   Collections.sort(candidates,(a,b)->Integer.compare(score(b.name),score(a.name)));
   ArrayList<Station> result=new ArrayList<>();result.add(primary);
-  int[] desired={25,25,18,17,14};Set<String> selected=new HashSet<>();for(int k=0;k<CATS.length;k++){int count=0;for(Station s:candidates)if(s.category.equals(CATS[k])&&count<desired[k]&&selected.add(s.id)){result.add(s);count++;}}
+  int[] desired={25,25,18,17,14};Set<String> selected=new HashSet<>();for(Station s:seeds())if(!s.id.equals("portal-corinto")&&selected.add(s.id))result.add(s);for(int k=0;k<CATS.length;k++){int count=0;for(Station s:candidates)if(result.size()<100&&s.category.equals(CATS[k])&&count<desired[k]&&selected.add(s.id)){result.add(s);count++;}}
   for(Station s:candidates)if(result.size()<100&&selected.add(s.id))result.add(s);
   if(result.size()<2&&previous.size()>1)return previous;
   save(c,result);return result;
  }
- static List<Station> load(Context c){ArrayList<Station> result=new ArrayList<>();try{String raw=c.getSharedPreferences("catalog",0).getString("data","");JSONArray a=new JSONArray(raw);for(int i=0;i<a.length();i++){Station s=Station.from(a.getJSONObject(i));if(i==0&&s.id.equals("portal-corinto"))result.add(s);else if(https(s.url)&&!s.id.isEmpty())result.add(s);}}catch(Exception ignored){}if(result.isEmpty()||!result.get(0).id.equals("portal-corinto"))result.add(0,defaultPortal());else if(!https(result.get(0).url))result.set(0,defaultPortal());Set<String> known=new HashSet<>();for(Station s:result)known.add(Ui.norm(s.name));for(Station s:seeds())if(known.add(Ui.norm(s.name))&&result.size()<100)result.add(s);return result;}
+ static List<Station> load(Context c){ArrayList<Station> result=new ArrayList<>();try{String raw=c.getSharedPreferences("catalog",0).getString("data","");JSONArray a=new JSONArray(raw);for(int i=0;i<a.length();i++){Station s=Station.from(a.getJSONObject(i));if(i==0&&s.id.equals("portal-corinto"))result.add(s);else if(https(s.url)&&!s.id.isEmpty())result.add(s);}}catch(Exception ignored){}if(result.isEmpty()||!result.get(0).id.equals("portal-corinto"))result.add(0,defaultPortal());else if(!https(result.get(0).url))result.set(0,defaultPortal());Set<String> known=new HashSet<>();for(Station s:result)known.add(Ui.norm(s.name));for(Station s:seeds())if(known.add(Ui.norm(s.name))&&result.size()<100)result.add(s);ArrayList<Station> ordered=new ArrayList<>();Set<String> used=new HashSet<>();for(Station seed:seeds())for(Station s:result)if(s.id.equals(seed.id)&&used.add(s.id)){ordered.add(s);break;}for(Station s:result)if(used.add(s.id)&&ordered.size()<100)ordered.add(s);return ordered;}
  static void save(Context c,List<Station> stations){JSONArray a=new JSONArray();for(Station s:stations)a.put(s.json());c.getSharedPreferences("catalog",0).edit().putString("data",a.toString()).putLong("refreshed",System.currentTimeMillis()).apply();}
 }

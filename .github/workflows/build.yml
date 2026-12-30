@@ -15,6 +15,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
       - name: Check Android SDK
         run: |
           echo "$ANDROID_HOME"
@@ -41,10 +44,10 @@ jobs:
       - name: Verify modern Android target and radio endpoint headers
         run: |
           bt="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          "$ANDROID_HOME/build-tools/$bt/aapt2" dump badging dist/Radio-0.2.0.apk > /tmp/radio-badging.txt
+          "$ANDROID_HOME/build-tools/$bt/aapt2" dump badging dist/Radio-0.3.0.apk > /tmp/radio-badging.txt
           grep "targetSdkVersion:'35'" /tmp/radio-badging.txt
           grep "minSdkVersion:'25'" /tmp/radio-badging.txt
-          "$ANDROID_HOME/build-tools/$bt/aapt2" dump badging dist/Internet-0.2.0.apk > /tmp/internet-badging.txt
+          "$ANDROID_HOME/build-tools/$bt/aapt2" dump badging dist/Internet-0.3.0.apk > /tmp/internet-badging.txt
           grep "targetSdkVersion:'35'" /tmp/internet-badging.txt
           # HEAD requests inspect responding server headers only; no stream content is downloaded.
           curl --head --max-time 8 --connect-timeout 5 --silent --show-error "https://stm1.matutos.com.br:10918/;" || true
@@ -57,8 +60,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.2.0 >/dev/null 2>&1; then
-            gh release upload v0.2.0 dist/Radio-0.2.0.apk dist/Internet-0.2.0.apk dist/SHA256SUMS.txt --clobber
+          if gh release view v0.3.0 >/dev/null 2>&1; then
+            gh release upload v0.3.0 dist/Radio-0.3.0.apk dist/Internet-0.3.0.apk dist/SHA256SUMS.txt --clobber
           else
-            gh release create v0.2.0 dist/Radio-0.2.0.apk dist/Internet-0.2.0.apk dist/SHA256SUMS.txt --title "Fire TV 0.2.0 — Rádio e Internet" --notes "Android target 35 / mínimo 25. Portal FM recuperada do backup do usuário; tentativa automática sem esperar catálogo. 19 estações iniciais; Internet com seis atalhos, layout atualizado e proteção ativa por padrão; disponibilidade externa depende das emissoras. APK assinado e verificado, ainda não testado em Firestick físico. Chave de teste: desinstale a versão anterior se a assinatura não coincidir." --prerelease
+            gh release create v0.3.0 dist/Radio-0.3.0.apk dist/Internet-0.3.0.apk dist/SHA256SUMS.txt --title "Fire TV 0.3.0 — novo visual e proteção reforçada" --notes "Android target 35 / mínimo 25. Portal FM recuperada do backup do usuário; tentativa automática sem esperar catálogo. 19 estações iniciais; Internet com oito atalhos, Rádio com nova interface em lista e Media3; proteção do YouTube reforçada, sem garantia de 100%; disponibilidade externa depende das emissoras. APK assinado e verificado, ainda não testado em Firestick físico. Chave de teste: desinstale a versão anterior se a assinatura não coincidir." --prerelease
           fi

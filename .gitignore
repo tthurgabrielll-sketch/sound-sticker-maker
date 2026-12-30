@@ -3,3 +3,7 @@ dist/
 *.jks
 *.keystore
 *.idsig
+
+.gradle/
+local.properties
+**/build/
