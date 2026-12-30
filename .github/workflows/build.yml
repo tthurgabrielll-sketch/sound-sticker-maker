@@ -38,6 +38,16 @@ jobs:
           FIRETV_KEYPASS: ${{ secrets.FIRETV_KEYPASS || 'android' }}
           FIRETV_ALIAS: ${{ secrets.FIRETV_ALIAS || 'firetv' }}
         run: bash tools/build.sh
+      - name: Verify modern Android target and radio endpoint headers
+        run: |
+          bt="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          "$ANDROID_HOME/build-tools/$bt/aapt2" dump badging dist/Radio-0.2.0.apk > /tmp/radio-badging.txt
+          grep "targetSdkVersion:'35'" /tmp/radio-badging.txt
+          grep "sdkVersion:'25'" /tmp/radio-badging.txt
+          "$ANDROID_HOME/build-tools/$bt/aapt2" dump badging dist/Internet-0.2.0.apk > /tmp/internet-badging.txt
+          grep "targetSdkVersion:'35'" /tmp/internet-badging.txt
+          # HEAD requests inspect responding server headers only; no stream content is downloaded.
+          curl --head --max-time 8 --connect-timeout 5 --silent --show-error "https://stm1.matutos.com.br:10918/;" || true
       - uses: actions/upload-artifact@v4
         with:
           name: FireTV-APKs
@@ -47,8 +57,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.1.0 >/dev/null 2>&1; then
-            gh release upload v0.1.0 dist/Radio-0.1.0.apk dist/Internet-0.1.0.apk dist/SHA256SUMS.txt --clobber
+          if gh release view v0.2.0 >/dev/null 2>&1; then
+            gh release upload v0.2.0 dist/Radio-0.2.0.apk dist/Internet-0.2.0.apk dist/SHA256SUMS.txt --clobber
           else
-            gh release create v0.1.0 dist/Radio-0.1.0.apk dist/Internet-0.1.0.apk dist/SHA256SUMS.txt --title "Fire TV 0.1.0 — versão de teste" --notes "Primeira versão experimental. Compilação e assinatura verificadas no CI; não testada em Firestick real. A rádio usa catálogo público de metadados, com disponibilidade dependente da rede. Os atalhos não validados são configuráveis. Uma chave de teste temporária é usada quando não há segredo de assinatura privado; pode exigir reinstalação em versões seguintes." --prerelease
+            gh release create v0.2.0 dist/Radio-0.2.0.apk dist/Internet-0.2.0.apk dist/SHA256SUMS.txt --title "Fire TV 0.2.0 — Rádio e Internet" --notes "Android target 35 / mínimo 25. Portal FM recuperada do backup do usuário; tentativa automática sem esperar catálogo. 19 estações iniciais; Internet com seis atalhos, layout atualizado e proteção ativa por padrão; disponibilidade externa depende das emissoras. APK assinado e verificado, ainda não testado em Firestick físico. Chave de teste: desinstale a versão anterior se a assinatura não coincidir." --prerelease
           fi
