@@ -1,4 +1,4 @@
-package com.firetv.internet;
+package com.firetv.tv;
 import android.net.Uri;import java.util.*;import java.net.URI;
 final class Shields {
  private static final Set<String> BLOCK=new HashSet<>(Arrays.asList(

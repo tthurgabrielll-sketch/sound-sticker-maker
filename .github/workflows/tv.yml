@@ -1,0 +1,69 @@
+name: TV - SeeYou APK
+on:
+  push:
+    branches: [tv-youtube]
+    paths: ['tv/**','common/**','tools/sign.sh','*.gradle','gradle.properties','.github/workflows/tv.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Install SDK
+        run: |
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
+            sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+      - name: Build
+        run: gradle --no-daemon :tv:assembleRelease
+      - name: Prepare optional signing key
+        env:
+          KEY_B64: ${{ secrets.FIRETV_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEY_B64" ]; then
+            umask 077
+            printf '%s' "$KEY_B64" | base64 -d > "$RUNNER_TEMP/firetv-key.jks"
+            echo "FIRETV_KEYSTORE=$RUNNER_TEMP/firetv-key.jks" >> "$GITHUB_ENV"
+          fi
+      - name: Sign and verify
+        env:
+          FIRETV_STOREPASS: ${{ secrets.FIRETV_STOREPASS || 'android' }}
+          FIRETV_KEYPASS: ${{ secrets.FIRETV_KEYPASS || 'android' }}
+          FIRETV_ALIAS: ${{ secrets.FIRETV_ALIAS || 'firetv' }}
+        run: |
+          bash tools/sign.sh tv/build/outputs/apk/release/tv-release-unsigned.apk dist/TV-0.1.0.apk
+          (cd dist && sha256sum TV-0.1.0.apk > TV-SHA256.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv-apk
+          path: dist/*
+  release:
+    needs: compile
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tv-apk
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view tv-v0.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; no silent replacement.'
+          else
+            gh release create tv-v0.1.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" dist/* --title "TV 0.1.0 — SeeYou para Fire TV" --prerelease --notes "APK independente do site SeeYou, com controle direcional, zoom de fonte, bloqueio de redes de anúncios conhecidas e janelas extras. Compilado e validado por apksigner; não testado em dispositivo físico. Não garante bloqueio de publicidade inserida no vídeo. Assinatura de teste se não houver chave privada configurada."
+          fi

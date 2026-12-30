@@ -1,3 +1,0 @@
-<resources>
- <style name="RadioTheme" parent="android:style/Theme.Material.NoActionBar"><item name="android:windowFullscreen">false</item><item name="android:windowBackground">#0b1424</item><item name="android:windowActionModeOverlay">true</item></style>
-</resources>
