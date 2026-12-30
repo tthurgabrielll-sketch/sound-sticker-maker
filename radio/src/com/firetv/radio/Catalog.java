@@ -37,6 +37,33 @@ final class Catalog {
    seed("seed-melodiagospel","Melodia Gospel","Foz do Iguaçu • PR","Evangélicas","https://srv2.braudio.com.br/7598")
  ));}
 
+ static List<Station> auditedSeeds(Context c){
+   List<Station> base=seeds();Map<String,JSONObject> audit=new HashMap<>();
+   try(InputStream in=c.getAssets().open("catalog-health.json");ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);JSONArray a=new JSONObject(out.toString("UTF-8")).getJSONArray("seeds");for(int i=0;i<a.length();i++){JSONObject j=a.getJSONObject(i);audit.put(j.optString("id"),j);}}catch(Exception ignored){}
+   ArrayList<Station> result=new ArrayList<>();for(Station seed:base){JSONObject j=audit.get(seed.id);if(j==null){result.add(seed);continue;}String preferred=j.optString("preferred"),backup=j.optString("fallback");String source="audio_headers".equals(j.optString("health"))?"Servidor respondeu com cabeçalho de áudio (teste na compilação)":"Fonte pendente de reprodução";
+     result.add(new Station(seed.id,seed.name,seed.city,seed.category,https(preferred)?preferred:seed.url,seed.home,seed.logo,source,https(backup)?backup:""));}
+   return result;
+ }
+ static boolean identity(Station seed,JSONObject j){
+   if(seed.id.equals("portal-corinto"))return portalMatch(j);
+   String n=Ui.norm(j.optString("name"));String city=Ui.norm(seed.city.split("•")[0]);
+   return j.optString("url_resolved").equals(seed.url)||j.optString("url").equals(seed.url)||(n.contains(Ui.norm(seed.name))&&city.length()>2&&n.contains(city));
+ }
+ static boolean recent(JSONObject j){
+   if(j.optInt("lastcheckok")!=1||j.optInt("ssl_error")!=0)return false;
+   String stamp=j.optString("lastcheckoktime_iso8601");if(stamp.isEmpty())return true;
+   try{java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss",Locale.ROOT);f.setTimeZone(TimeZone.getTimeZone("UTC"));return System.currentTimeMillis()-f.parse(stamp).getTime()<3L*86400000;}catch(Exception e){return true;}
+ }
+ static Station repair(Station seed,JSONArray data,Station old){
+   if(old!=null&&old.id.equals(seed.id)&&old.source.contains("usuário"))return old;
+   Station best=seed;
+   if(old!=null&&old.id.equals(seed.id)&&https(old.url)&&!old.url.equals(seed.url)&&old.source.startsWith("Diretório"))best=old;
+   for(int i=0;i<data.length();i++){JSONObject j=data.optJSONObject(i);if(j==null||!recent(j)||!identity(seed,j))continue;String u=j.optString("url_resolved");if(!https(u))continue;
+      String fallback=u.equals(best.url)?best.backup:best.url;
+      return new Station(seed.id,seed.name,seed.city,seed.category,u,seed.home.isEmpty()?j.optString("homepage"):seed.home,seed.logo,"Diretório Radio Browser • verificação recente",https(fallback)?fallback:"");
+   }
+   return best;
+ }
  static boolean https(String u){try{URI x=new URI(u);return "https".equalsIgnoreCase(x.getScheme())&&x.getHost()!=null&&x.getUserInfo()==null;}catch(Exception e){return false;}}
  static String host(String u){try{String s=new URI(u).getHost();return s==null?"":s.toLowerCase(Locale.ROOT).replaceFirst("^www\\.","");}catch(Exception e){return "";}}
  static boolean portalMatch(JSONObject j){String n=Ui.norm(j.optString("name")),h=host(j.optString("homepage"));return n.contains("portal")&&h.equals("portalfmcorinto.com.br");}
@@ -45,23 +72,24 @@ final class Catalog {
  static String category(String name,String tags,String state){String n=Ui.norm(name+" "+tags);if(n.matches(".*(gospel|evangel|cristo|crista|christian|adoracao|novo tempo|melodia|trans mundial|aleluia|feliz fm|93 fm).*"))return "Evangélicas";if(n.matches(".*(esport|sport|futebol|itatiaia|grenal|gaucha|bandeirantes|tupi).*"))return "Esportes";if(n.matches(".*(noticia|news|jornal|cbn|cnn|bandnews|talk|tmc).*"))return "Notícias";if(Ui.norm(state).contains("minas gerais"))return "Regionais";return "Músicas";}
  static int score(String n){String x=Ui.norm(n);for(int i=0;i<PRIORITY.length;i++)if(x.contains(PRIORITY[i]))return 100-i;return 0;}
  static List<Station> refresh(Context c,List<Station> previous)throws Exception{
-  Station old=previous.isEmpty()?defaultPortal():previous.get(0);Station primary=https(old.url)?old:defaultPortal();
-  try{JSONArray pa=query("/json/stations/search?countrycode=BR&name=portal&hidebroken=true&limit=100");for(int i=0;i<pa.length();i++){JSONObject j=pa.getJSONObject(i);String u=j.optString("url_resolved");if(!old.source.contains("usuário")&&portalMatch(j)&&https(u)&&j.optInt("lastcheckok")==1){primary=portal(u,j.optString("favicon"),"Diretório Radio Browser • site oficial identificado");break;}}}catch(Exception ignored){}
+  List<Station> base=auditedSeeds(c);Station old=previous.isEmpty()?base.get(0):previous.get(0);Station primary=https(old.url)?old:base.get(0);
+  try{JSONArray pa=query("/json/stations/search?countrycode=BR&name=portal&hidebroken=true&limit=100");for(int i=0;i<pa.length();i++){JSONObject j=pa.getJSONObject(i);String u=j.optString("url_resolved");if(!old.source.contains("usuário")&&portalMatch(j)&&https(u)&&recent(j)){primary=new Station("portal-corinto","Portal FM","Corinto • MG • 100,5 FM","Regionais",u,PORTAL_HOME,j.optString("favicon"),"Diretório Radio Browser • site oficial identificado",u.equals(old.url)?old.backup:old.url);break;}}}catch(Exception ignored){}
   // Never infer another Portal FM if the exact official homepage is absent.
-  JSONArray data;try{data=query(QUERY);}catch(Exception e){if(!primary.url.isEmpty()){ArrayList<Station> backup=new ArrayList<>(previous);if(backup.isEmpty())backup.add(primary);else backup.set(0,primary);save(c,backup);return backup;}throw e;}ArrayList<Station> candidates=new ArrayList<>();Set<String> names=new HashSet<>(),urls=new HashSet<>(),ids=new HashSet<>(); for(Station s:seeds()){if(s.id.equals("portal-corinto"))continue;candidates.add(s);names.add(Ui.norm(s.name));urls.add(s.url);ids.add(s.id);}
-  for(int i=0;i<data.length();i++){JSONObject j=data.optJSONObject(i);if(j==null||j.optInt("lastcheckok")!=1||!j.optString("countrycode").equals("BR"))continue;
+  JSONArray data;try{data=query(QUERY);}catch(Exception e){if(!primary.url.isEmpty()){ArrayList<Station> backup=new ArrayList<>(previous);if(backup.isEmpty())backup.add(primary);else backup.set(0,primary);save(c,backup);return backup;}throw e;}ArrayList<Station> candidates=new ArrayList<>();Set<String> names=new HashSet<>(),urls=new HashSet<>(),ids=new HashSet<>(); Map<String,Station> oldById=new HashMap<>();for(Station s:previous)oldById.put(s.id,s);
+  List<Station> repaired=new ArrayList<>();for(Station seed:base){if(seed.id.equals("portal-corinto"))continue;Station s=repair(seed,data,oldById.get(seed.id));repaired.add(s);candidates.add(s);names.add(Ui.norm(s.name));urls.add(s.url);ids.add(s.id);}
+  for(int i=0;i<data.length();i++){JSONObject j=data.optJSONObject(i);if(j==null||!recent(j)||!j.optString("countrycode").equals("BR"))continue;
     String u=j.optString("url_resolved"),home=j.optString("homepage"),name=j.optString("name").trim(),id=j.optString("stationuuid"),state=j.optString("state");
-    if(portalMatch(j)&&https(u)){if(!old.source.contains("usuário"))primary=portal(u,j.optString("favicon"),"Diretório Radio Browser • site oficial identificado");continue;}
+    if(portalMatch(j)&&https(u)){if(!old.source.contains("usuário"))primary=new Station("portal-corinto","Portal FM","Corinto • MG • 100,5 FM","Regionais",u,PORTAL_HOME,j.optString("favicon"),"Diretório Radio Browser • site oficial identificado",u.equals(old.url)?old.backup:old.url);continue;}
     if(!https(u)||!https(home)||name.length()<2||id.isEmpty()||Ui.norm(name).contains("portal fm")||!names.add(Ui.norm(name))||!urls.add(u)||!ids.add(id))continue;
     String cat=category(name,j.optString("tags"),state);candidates.add(new Station(id,name,state.isEmpty()?"Brasil":state,cat,u,home,j.optString("favicon"),"Diretório Radio Browser • disponibilidade indicada"));
   }
   Collections.sort(candidates,(a,b)->Integer.compare(score(b.name),score(a.name)));
   ArrayList<Station> result=new ArrayList<>();result.add(primary);
-  int[] desired={25,25,18,17,14};Set<String> selected=new HashSet<>();for(Station s:seeds())if(!s.id.equals("portal-corinto")&&selected.add(s.id))result.add(s);for(int k=0;k<CATS.length;k++){int count=0;for(Station s:candidates)if(result.size()<100&&s.category.equals(CATS[k])&&count<desired[k]&&selected.add(s.id)){result.add(s);count++;}}
+  int[] desired={25,25,18,17,14};Set<String> selected=new HashSet<>();for(Station s:repaired)if(selected.add(s.id))result.add(s);for(int k=0;k<CATS.length;k++){int count=0;for(Station s:candidates)if(result.size()<100&&s.category.equals(CATS[k])&&count<desired[k]&&selected.add(s.id)){result.add(s);count++;}}
   for(Station s:candidates)if(result.size()<100&&selected.add(s.id))result.add(s);
   if(result.size()<2&&previous.size()>1)return previous;
   save(c,result);return result;
  }
- static List<Station> load(Context c){ArrayList<Station> result=new ArrayList<>();try{String raw=c.getSharedPreferences("catalog",0).getString("data","");JSONArray a=new JSONArray(raw);for(int i=0;i<a.length();i++){Station s=Station.from(a.getJSONObject(i));if(i==0&&s.id.equals("portal-corinto"))result.add(s);else if(https(s.url)&&!s.id.isEmpty())result.add(s);}}catch(Exception ignored){}if(result.isEmpty()||!result.get(0).id.equals("portal-corinto"))result.add(0,defaultPortal());else if(!https(result.get(0).url))result.set(0,defaultPortal());Set<String> known=new HashSet<>();for(Station s:result)known.add(Ui.norm(s.name));for(Station s:seeds())if(known.add(Ui.norm(s.name))&&result.size()<100)result.add(s);ArrayList<Station> ordered=new ArrayList<>();Set<String> used=new HashSet<>();for(Station seed:seeds())for(Station s:result)if(s.id.equals(seed.id)&&used.add(s.id)){ordered.add(s);break;}for(Station s:result)if(used.add(s.id)&&ordered.size()<100)ordered.add(s);return ordered;}
+ static List<Station> load(Context c){ArrayList<Station> result=new ArrayList<>();try{String raw=c.getSharedPreferences("catalog",0).getString("data","");JSONArray a=new JSONArray(raw);for(int i=0;i<a.length();i++){Station s=Station.from(a.getJSONObject(i));if(i==0&&s.id.equals("portal-corinto"))result.add(s);else if(https(s.url)&&!s.id.isEmpty())result.add(s);}}catch(Exception ignored){}List<Station> base=auditedSeeds(c);if(result.isEmpty()||!result.get(0).id.equals("portal-corinto"))result.add(0,base.get(0));else if(!https(result.get(0).url))result.set(0,base.get(0));for(int i=0;i<result.size();i++){Station prior=result.get(i);if(prior.source.equals(BACKUP))for(Station seed:base)if(seed.id.equals(prior.id)){result.set(i,seed);break;}}Set<String> known=new HashSet<>();for(Station s:result)known.add(Ui.norm(s.name));for(Station s:auditedSeeds(c))if(known.add(Ui.norm(s.name))&&result.size()<100)result.add(s);ArrayList<Station> ordered=new ArrayList<>();Set<String> used=new HashSet<>();for(Station seed:seeds())for(Station s:result)if(s.id.equals(seed.id)&&used.add(s.id)){ordered.add(s);break;}for(Station s:result)if(used.add(s.id)&&ordered.size()<100)ordered.add(s);return ordered;}
  static void save(Context c,List<Station> stations){JSONArray a=new JSONArray();for(Station s:stations)a.put(s.json());c.getSharedPreferences("catalog",0).edit().putString("data",a.toString()).putLong("refreshed",System.currentTimeMillis()).apply();}
 }

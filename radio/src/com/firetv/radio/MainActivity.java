@@ -193,7 +193,7 @@ public class MainActivity extends Activity {
     }
     private void send(String action,Station s){
         Intent intent=new Intent(this,RadioService.class).setAction(action);
-        if(s!=null)intent.putExtra("id",s.id).putExtra("name",s.name).putExtra("url",s.url);
+        if(s!=null)intent.putExtra("id",s.id).putExtra("name",s.name).putExtra("url",s.url).putExtra("backup",s.backup);
         try{if(Build.VERSION.SDK_INT>=26)startForegroundService(intent);else startService(intent);}
         catch(RuntimeException e){android.util.Log.e("RadioFireTV","Serviço de áudio indisponível",e);status.setText("Não foi possível iniciar. Tente Tocar.");}
     }
@@ -221,7 +221,7 @@ public class MainActivity extends Activity {
                 handler.post(()->{if(isFinishing()||isDestroyed())return;refreshing=false;stations=result;
                     for(Station s:stations)if(s.id.equals(current.id)){
                         String oldUrl=current.url;current=s;showStation(s);
-                        if(s.id.equals("portal-corinto")&&!manualPause&&!s.url.equals(oldUrl)&&!RadioService.playing)send(RadioService.PLAY,s);
+                        if(!manualPause&&!s.url.equals(oldUrl)&&!RadioService.playing)send(RadioService.PLAY,s);
                         break;
                     }
                     filter(false);
@@ -244,7 +244,7 @@ public class MainActivity extends Activity {
     private void settings(){
         String[] options={"Atualizar catálogo","Endereço da Portal FM","Verificar atualização","Limpar cache ("+Budget.mb(Budget.cache(this))+")","Parar reprodução"};
         new AlertDialog.Builder(this).setTitle("Menu • Rádio").setItems(options,(a,n)->{
-            if(n==0)refresh();if(n==1)portalSource();if(n==2)ReleaseCheck.check(this,"Radio-0.3.0.apk",true);
+            if(n==0)refresh();if(n==1)portalSource();if(n==2)ReleaseCheck.check(this,"Radio-0.4.0.apk",true);
             if(n==3){Budget.clear(getCacheDir());Ui.toast(this,"Cache limpo.");}
             if(n==4){manualPause=true;stopService(new Intent(this,RadioService.class));}
         }).show();

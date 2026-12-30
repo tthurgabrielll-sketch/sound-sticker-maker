@@ -17,9 +17,9 @@ for app in ${FIRETV_APP:-radio internet}; do
   unsigned="$PWD/$app/build/outputs/apk/release/$app-release-unsigned.apk"
   test -f "$unsigned"
   "$TOOLS/zipalign" -f -p 4 "$unsigned" "build/$app-aligned.apk"
-  "$TOOLS/apksigner" sign --ks "$KEY" --ks-key-alias "${FIRETV_ALIAS:-firetv}" --ks-pass "pass:${FIRETV_STOREPASS:-android}" --key-pass "pass:${FIRETV_KEYPASS:-android}" --out "dist/$name-0.3.0.apk" "build/$app-aligned.apk"
-  "$TOOLS/apksigner" verify --verbose --print-certs "dist/$name-0.3.0.apk"
-  "$TOOLS/aapt2" dump badging "dist/$name-0.3.0.apk" > "build/$app-badging.txt"
+  "$TOOLS/apksigner" sign --ks "$KEY" --ks-key-alias "${FIRETV_ALIAS:-firetv}" --ks-pass "pass:${FIRETV_STOREPASS:-android}" --key-pass "pass:${FIRETV_KEYPASS:-android}" --out "dist/$name-0.4.0.apk" "build/$app-aligned.apk"
+  "$TOOLS/apksigner" verify --verbose --print-certs "dist/$name-0.4.0.apk"
+  "$TOOLS/aapt2" dump badging "dist/$name-0.4.0.apk" > "build/$app-badging.txt"
   sed -n '1,20p' "build/$app-badging.txt"
 done
 (cd dist && sha256sum *.apk > SHA256SUMS.txt)

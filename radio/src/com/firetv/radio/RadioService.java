@@ -17,7 +17,7 @@ public class RadioService extends Service {
     private ExoPlayer player;
     private MediaSession session;
     private final Handler h=new Handler(Looper.getMainLooper());
-    private String url="";
+    private String url="",backup="";
     private boolean want=false;
     private int retry=0,generation=0;
     @Override public void onCreate(){
@@ -41,7 +41,7 @@ public class RadioService extends Service {
         if(PLAY.equals(action)){
             String u=i.getStringExtra("url");
             if(!Catalog.https(u)){status="Endereço de áudio indisponível";notifyState();return START_NOT_STICKY;}
-            id=i.getStringExtra("id");name=i.getStringExtra("name");url=u;retry=0;want=true;prepare();
+            id=i.getStringExtra("id");name=i.getStringExtra("name");url=u;backup=i.getStringExtra("backup");if(!Catalog.https(backup)||backup.equals(url))backup="";retry=0;want=true;prepare();
         }else if(TOGGLE.equals(action)){
             if(want)pause();else if(Catalog.https(url)){want=true;retry=0;prepare();}
         }else if(STOP.equals(action)){want=false;stopSelf();}
@@ -76,7 +76,7 @@ public class RadioService extends Service {
                 }
                 @Override public void onPlaybackStateChanged(int state){
                     if(gen!=generation)return;
-                    if(state==Player.STATE_BUFFERING&&want){connecting=true;playing=false;status="Carregando áudio…";notifyState();}
+                    if(state==Player.STATE_BUFFERING&&want){connecting=true;playing=false;status="Carregando áudio…";notifyState();h.postDelayed(()->{if(gen==generation&&want&&p.getPlaybackState()==Player.STATE_BUFFERING&&!playing)failed(gen);},18000);}
                     else if(state==Player.STATE_ENDED&&want){h.post(()->failed(gen));}
                 }
                 @Override public void onPlayerError(PlaybackException error){
@@ -94,8 +94,12 @@ public class RadioService extends Service {
     }
     private void failed(int gen){
         if(gen!=generation)return;release();if(!want)return;
-        status="Sem sinal • reconectando";connecting=true;notifyState();
-        int delay=Math.min(30000,1500*(++retry));
+        retry++;
+        if(retry==1&&!backup.isEmpty()){String first=url;url=backup;backup=first;status="Tentando a fonte alternativa…";}
+        else if(retry>=4){want=false;connecting=false;status="Sem sinal • pressione Tocar para tentar novamente";notifyState();return;}
+        else status="Sem sinal • reconectando";
+        connecting=true;notifyState();
+        int delay=Math.min(10000,1000*retry);
         h.postDelayed(()->{if(want)prepare();},delay);
     }
     private PendingIntent pending(String action,int req){
