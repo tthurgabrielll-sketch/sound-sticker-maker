@@ -6,6 +6,7 @@ import android.graphics.*;
 import android.net.http.SslError;
 import android.os.*;
 import android.view.*;
+import android.widget.FrameLayout;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.*;
 import androidx.webkit.*;
