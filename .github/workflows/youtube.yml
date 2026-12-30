@@ -66,13 +66,13 @@ jobs:
           universal="$(find upstream/smarttubetv/build/outputs/apk -name '*universal.apk' -print -quit)"
           test -f "$arm64"
           test -f "$universal"
-          bash tools/sign.sh "$arm64" dist/YouTube-0.1.0-arm64.apk
-          bash tools/sign.sh "$universal" dist/YouTube-0.1.0-universal.apk
+          bash tools/sign.sh "$arm64" dist/YouTube-0.2.0-arm64.apk
+          bash tools/sign.sh "$universal" dist/YouTube-0.2.0-universal.apk
           (cd dist && sha256sum *.apk > YouTube-SHA256.txt)
       - name: Create full modified source archive
         run: |
           cd upstream
-          zip -q -r ../dist/SmartTube-0.1.0-codigo-fonte.zip . -x '*/.git/*' '.git/*' '*/.git' '.git' '*/build/*' '*/.gradle/*' '.gradle/*' '*/.cxx/*' 'local.properties' 'keystore.properties' '*.jks' '*.keystore' '*.apk' '*.idsig'
+          zip -q -r ../dist/SmartTube-0.2.0-codigo-fonte.zip . -x '*/.git/*' '.git/*' '*/.git' '.git' '*/build/*' '*/.gradle/*' '.gradle/*' '*/.cxx/*' 'local.properties' 'keystore.properties' '*.jks' '*.keystore' '*.apk' '*.idsig'
       - uses: actions/upload-artifact@v4
         with:
           name: youtube-compiled
@@ -90,8 +90,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view youtube-v0.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if gh release view youtube-v0.2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'Release already exists; no silent replacement.'
           else
-            gh release create youtube-v0.1.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" dist/* --title "YouTube 0.1.0 — modificação independente de SmartTube" --prerelease --notes "Base SmartTube 33.07, licença MIT. Filtros nativos preservados; SponsorBlock silencioso para patrocínio e autopromoção conhecidos; limiar inicial de buffer ajustado. 4K depende de hardware e stream. APKs arm64 e universal verificados. Não é o app oficial YouTube. Não testado em Firestick físico; anúncios não identificáveis podem aparecer. Não use o atualizador do SmartTube oficial nesta edição. Pode ser necessário desinstalar a versão anterior devido à assinatura."
+            gh release create youtube-v0.2.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" dist/* --title "YouTube 0.2.0 — modificação independente de SmartTube" --prerelease --notes "Base SmartTube 33.07, licença MIT. Filtros nativos preservados; SponsorBlock silencioso para patrocínio e autopromoção conhecidos; limiar real de início do player ajustado para 1,5 s; buffer médio e retomada preservados. 4K depende de hardware e stream. APKs arm64 e universal verificados. Não é o app oficial YouTube. Não testado em Firestick físico; anúncios não identificáveis podem aparecer. Não use o atualizador do SmartTube oficial nesta edição. Pode ser necessário desinstalar a versão anterior devido à assinatura."
           fi

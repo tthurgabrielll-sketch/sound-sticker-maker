@@ -39,4 +39,10 @@ change(pref,'''if (SponsorSegment.CATEGORY_FILLER.equals(segmentCategory)) {
 change("exoplayer-amzn-2.10.6/library/core/src/main/java/com/google/android/exoplayer2/DefaultLoadControl.java",
        "public static final int DEFAULT_BUFFER_FOR_PLAYBACK_MS = 2500;",
        "public static final int DEFAULT_BUFFER_FOR_PLAYBACK_MS = 1500;")
+# The actual player initializer explicitly overrides the default load control, so change its real threshold too.
+change("common/src/main/java/com/liskovsoft/smartyoutubetv2/common/exoplayer/other/ExoPlayerInitializer.java",
+       "int bufferForPlaybackMs = 2_500;", "int bufferForPlaybackMs = 1_500;")
+# Preserve the existing 30-second medium buffer, 5-second rebuffer and hardware-based 4K selection.
+change("smarttubetv/build.gradle", 'versionCode 2497', 'versionCode 2498')
+change("smarttubetv/build.gradle", 'versionName "33.07"', 'versionName "33.07-firetv.2"')
 print("SmartTube patch applied (launcher, sponsor defaults, initial buffering threshold).")

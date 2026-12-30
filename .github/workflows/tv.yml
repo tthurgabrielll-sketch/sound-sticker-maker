@@ -2,7 +2,7 @@ name: TV - SeeYou APK
 on:
   push:
     branches: [tv-youtube]
-    paths: ['tv/**','common/**','tools/sign.sh','*.gradle','gradle.properties','.github/workflows/tv.yml']
+    paths: ['tv/**','tests/**','common/**','tools/sign.sh','*.gradle','gradle.properties','.github/workflows/tv.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,6 +26,11 @@ jobs:
           if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ]; then
             sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
           fi
+      - name: Test remote navigation in a real Chromium layout (local fixture)
+        run: |
+          chrome="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          "$chrome" --headless --no-sandbox --disable-gpu --window-size=1100,700 --allow-file-access-from-files --dump-dom "file://$PWD/tests/remote.html" > /tmp/remote-test.html
+          grep 'data-result="passed"' /tmp/remote-test.html
       - name: Build
         run: gradle --no-daemon :tv:assembleRelease
       - name: Prepare optional signing key
@@ -43,8 +48,8 @@ jobs:
           FIRETV_KEYPASS: ${{ secrets.FIRETV_KEYPASS || 'android' }}
           FIRETV_ALIAS: ${{ secrets.FIRETV_ALIAS || 'firetv' }}
         run: |
-          bash tools/sign.sh tv/build/outputs/apk/release/tv-release-unsigned.apk dist/TV-0.1.0.apk
-          (cd dist && sha256sum TV-0.1.0.apk > TV-SHA256.txt)
+          bash tools/sign.sh tv/build/outputs/apk/release/tv-release-unsigned.apk dist/TV-0.2.0.apk
+          (cd dist && sha256sum TV-0.2.0.apk > TV-SHA256.txt)
       - uses: actions/upload-artifact@v4
         with:
           name: tv-apk
@@ -62,8 +67,8 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view tv-v0.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if gh release view tv-v0.2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'Release already exists; no silent replacement.'
           else
-            gh release create tv-v0.1.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" dist/* --title "TV 0.1.0 — SeeYou para Fire TV" --prerelease --notes "APK independente do site SeeYou, com controle direcional, zoom de fonte, bloqueio de redes de anúncios conhecidas e janelas extras. Compilado e validado por apksigner; não testado em dispositivo físico. Não garante bloqueio de publicidade inserida no vídeo. Assinatura de teste se não houver chave privada configurada."
+            gh release create tv-v0.2.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" dist/* --title "TV 0.2.0 — SeeYou para Fire TV" --prerelease --notes "APK independente do site SeeYou, sem barras extras, com foco direcional espacial, busca e listas originais, zoom de fonte e bloqueio de redes publicitárias. Compilado e validado por apksigner; não testado em dispositivo físico. Não garante bloqueio de publicidade inserida no vídeo. Assinatura de teste se não houver chave privada configurada."
           fi

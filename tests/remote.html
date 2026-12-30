@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf-8><title>TV remote fixture</title>
+<style>html,body{margin:0;background:#101722;color:white;font:16px sans-serif}#layout{display:flex;gap:24px;padding:20px}.pane{height:320px;overflow-y:auto;display:flex;flex-direction:column;width:250px;gap:8px}#right{width:600px}button,input{font:inherit;box-sizing:border-box;min-height:54px;flex-shrink:0;width:100%;text-align:left}#result{position:fixed;bottom:0;right:0}</style>
+<div id=layout><div class=pane id=left><input id=search type=search placeholder="Buscar canal"><button id=c0>Categoria 1</button><button id=c1>Categoria 2</button><button id=c2>Categoria 3</button><button id=c3>Categoria 4</button><button id=c4>Categoria 5</button><button id=c5>Categoria 6</button></div><div class=pane id=right><button id=r0>Canal 1</button><button id=r1>Canal 2</button><button id=r2>Canal 3</button><button id=r3>Canal 4</button><button id=r4>Canal 5</button><button id=r5>Canal 6</button><button id=r6>Canal 7</button></div></div><div id=result></div>
+<script src="../tv/assets/navigation.js"></script>
+<script>
+const results=[];function eq(v,t,label){if(v!==t)throw Error(label+': '+v+' != '+t);results.push(label)}
+try{
+ const nav=window.__tvRemote, active=()=>document.activeElement.id;
+ document.getElementById('search').focus();eq(nav.target().editable,true,'campo de busca selecionável');
+ nav.move('down');eq(active(),'c0','busca para categoria');
+ nav.move('down');eq(active(),'c1','categoria seguinte');
+ for(let i=0;i<4;i++)nav.move('down');eq(active(),'c5','categoria fora da área inicial selecionada');
+ eq(document.getElementById('left').scrollTop>0,true,'rolagem da coluna de categorias');
+ nav.move('right');eq(active().startsWith('r'),true,'direita passa para lista de canais');
+ document.getElementById('r0').focus();for(let i=0;i<6;i++)nav.move('down');eq(active(),'r6','canal fora da área inicial selecionado');
+ eq(document.getElementById('right').scrollTop>0,true,'rolagem da coluna de canais');
+ const pt=nav.target();eq(pt.x>0&&pt.x<1&&pt.y>0&&pt.y<1,true,'alvo nativo dentro da tela');
+ nav.move('left');eq(active().startsWith('c'),true,'esquerda retorna às categorias');
+ document.body.dataset.result='passed';document.getElementById('result').textContent=results.join(' | ');
+}catch(e){document.body.dataset.result='failed';document.getElementById('result').textContent=e.message;}
+</script>
