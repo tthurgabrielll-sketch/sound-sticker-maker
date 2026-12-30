@@ -29,7 +29,16 @@ jobs:
         run: python3 smarttube/patch.py upstream
       - name: Prepare SDK
         run: |
-          sdkmanager 'platforms;android-34' 'build-tools;30.0.3' 'ndk;21.0.6113669'
+          echo "SDK: $ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms"
+          ls "$ANDROID_HOME/build-tools"
+          ls "$ANDROID_HOME/ndk" || true
+          manager="$(find "$ANDROID_HOME" -name sdkmanager -type f -print -quit)"
+          if [ -n "$manager" ]; then
+            "$manager" 'platforms;android-34' 'build-tools;30.0.3' 'ndk;21.0.6113669'
+          else
+            echo "SDK manager não está no runner; Gradle usará os componentes disponíveis."
+          fi
       - uses: gradle/actions/setup-gradle@v4
       - name: Assemble upstream stable variant
         working-directory: upstream
