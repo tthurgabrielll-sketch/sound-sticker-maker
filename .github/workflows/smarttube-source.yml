@@ -1,0 +1,54 @@
+name: SmartTube - full source backup
+on:
+  push:
+    branches: [tv-youtube]
+    paths: ['.github/workflows/smarttube-source.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: yuliskov/SmartTube
+          ref: a4e27f4b4b3883a6a0ecb91528cf3b899584708a
+          path: upstream
+          submodules: recursive
+          persist-credentials: false
+      - name: Apply verified source patch
+        run: python3 smarttube/patch.py upstream
+      - name: Archive source including submodules, excluding keys and unverified wrapper jars
+        run: |
+          mkdir -p dist
+          (
+            cd upstream
+            zip -q -r ../dist/SmartTube-0.1.0-codigo-fonte.zip . -x '*/.git/*' '.git/*' '*/.git' '.git' '*/build/*' '*/.gradle/*' '.gradle/*' '*/.cxx/*' 'local.properties' 'keystore.properties' '*.jks' '*.keystore' '*.apk' '*.idsig' '*/gradle-wrapper.jar'
+          )
+          (cd dist && sha256sum *.zip > SmartTube-fonte-SHA256.txt)
+          ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-smarttube-source
+          path: dist/*
+  release:
+    needs: archive
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: full-smarttube-source
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view smarttube-fonte-v0.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create smarttube-fonte-v0.1.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" dist/* --title "SmartTube 0.1.0 — backup completo do código" --prerelease --notes "Código modificado, incluindo submódulos, sem chaves e sem os wrappers não verificados. Base MIT SmartTube 33.07. Compilação com distribuição oficial Gradle 7.5; o ZIP é um backup de fonte, não APK."
+          fi
